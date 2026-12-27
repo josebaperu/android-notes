@@ -9,6 +9,7 @@ import org.example.notes.model.Note
 import org.example.notes.model.NotesData
 import org.example.notes.model.ThemePreference
 import java.io.IOException
+import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -210,7 +211,7 @@ class NotesRepository(
             AppSettings().also { write(settingsFile, json.encodeToString(it)) }
         } else {
             try {
-                json.decodeFromString<AppSettings>(Files.readString(settingsFile))
+                json.decodeFromString<AppSettings>(readText(settingsFile))
             } catch (e: Exception) {
                 loadError = e.message
                 AppSettings()
@@ -223,7 +224,7 @@ class NotesRepository(
             data = NotesData()
         } else {
             try {
-                data = json.decodeFromString(Files.readString(notesFile))
+                data = json.decodeFromString(readText(notesFile))
                 loadError = null
             } catch (e: Exception) {
                 loadError = e.message ?: "Could not read notes"
@@ -296,11 +297,15 @@ class NotesRepository(
         return trimmed.ifEmpty { "New Folder" }
     }
 
+    private fun readText(file: Path): String =
+        Files.newBufferedReader(file, StandardCharsets.UTF_8).use { it.readText() }
+
     private fun write(file: Path, contents: String) {
         try {
             Files.createDirectories(file.parent)
             val temp = file.resolveSibling(file.fileName.toString() + ".tmp")
-            Files.writeString(temp, contents)
+            // writeString is API 34; newBufferedWriter is available from API 26.
+            Files.newBufferedWriter(temp, StandardCharsets.UTF_8).use { it.write(contents) }
             try {
                 Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             } catch (_: AtomicMoveNotSupportedException) {

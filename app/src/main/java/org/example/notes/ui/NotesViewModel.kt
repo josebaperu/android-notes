@@ -16,7 +16,7 @@ import org.example.notes.model.ThemePreference
 import org.example.notes.service.DateGroups
 import org.example.notes.service.ListItem
 import org.example.notes.service.NotesRepository
-import java.nio.file.Path
+import java.nio.file.Paths
 
 enum class Screen { FOLDERS, LIST, EDITOR }
 
@@ -70,7 +70,7 @@ class NotesViewModel(
     repository: NotesRepository? = null
 ) : AndroidViewModel(application) {
     private val repo = repository ?: NotesRepository(
-        Path.of(application.filesDir.absolutePath, "notes-data")
+        Paths.get(application.filesDir.absolutePath, "notes-data")
     )
     private var screen = Screen.valueOf(saved.get<String>("screen") ?: Screen.FOLDERS.name)
     private var folderId = saved.get<String>("folderId") ?: Folder.ALL_ID
