@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Notes for Android</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --sidebar: #f2f2f7;
+    --selected: #dcdce1;
+    --line: #e5e5ea;
+    --text: #1d1d1f;
+    --muted: #86868b;
+    --yellow: #ffcc00;
+    --yellow-row: #ffe56b;
+    --search: #e8e8ed;
+    --shadow: rgba(0, 0, 0, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #d5d5dc;
+    color: var(--text);
+    font-family: "Noto Sans", "Liberation Sans", "Roboto", sans-serif;
+  }
+  .board {
+    width: 852px;
+    margin: 0 auto;
+    padding: 28px 28px 32px;
+  }
+  h1.page {
+    margin: 0 0 4px;
+    font-size: 22px;
+    letter-spacing: -0.4px;
+  }
+  p.page {
+    margin: 0 0 22px;
+    color: #3a3a3c;
+    font-size: 14px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 384px 384px;
+    gap: 26px 28px;
+  }
+  .phone { width: 384px; }
+  .bezel {
+    background: #111113;
+    border-radius: 36px;
+    padding: 10px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+  }
+  .screen {
+    position: relative;
+    width: 364px;
+    height: 728px;
+    background: var(--bg);
+    border-radius: 28px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .caption {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .status {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px 0 18px;
+    font-size: 13px;
+    font-weight: 700;
+    flex: none;
+  }
+  .status .sys { display: flex; align-items: center; gap: 6px; }
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  .scroll { flex: 1; min-height: 0; overflow: hidden; }
+  .appbar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px 0 6px;
+    flex: none;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .spacer { flex: 1; }
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0 16px 8px;
+  }
+  .title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    line-height: 1.15;
+  }
+  .count { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .section {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 12px 16px 6px;
+  }
+  .frow, .trow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 1px 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+  .trow.selected, .frow.selected { background: var(--selected); }
+  .fname { flex: 1; }
+  .fcount { color: var(--muted); font-size: 14px; }
+  .footer {
+    margin-top: auto;
+    padding: 8px 8px 18px;
+  }
+  .new-folder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+  .search {
+    margin: 0 16px 8px;
+    height: 36px;
+    background: var(--search);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .group {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 10px 16px 4px;
+  }
+  .nrow {
+    display: flex;
+    gap: 8px;
+    margin: 2px 8px;
+    padding: 8px 10px 9px;
+    border-radius: 10px;
+  }
+  .nrow.selected { background: var(--yellow-row); }
+  .check {
+    width: 15px;
+    height: 15px;
+    margin-top: 3px;
+    border: 1.4px solid var(--muted);
+    border-radius: 3px;
+    background: #fff;
+    flex: none;
+  }
+  .nrow.selected .check { border-color: #c9a000; }
+  .nbody { flex: 1; min-width: 0; }
+  .ntop { display: flex; align-items: baseline; gap: 8px; }
+  .nt { font-size: 15px; font-weight: 700; }
+  .nd { margin-left: auto; color: var(--muted); font-size: 12px; flex: none; }
+  .nrow.selected .nd, .nrow.selected .np { color: #5c5c5c; }
+  .np {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fab {
+    position: absolute;
+    right: 16px;
+    bottom: 22px;
+    width: 56px;
+    height: 56px;
+    border-radius: 28px;
+    background: linear-gradient(#ffe566, #ffcc00);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gesture {
+    position: absolute;
+    left: 0; right: 0; bottom: 6px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .gesture i {
+    width: 96px;
+    height: 4px;
+    border-radius: 4px;
+    background: #1d1d1f;
+    opacity: 0.85;
+    display: block;
+  }
+  .date {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 2px 16px 8px;
+    flex: none;
+  }
+  .editor {
+    padding: 4px 22px 12px;
+    overflow: hidden;
+  }
+  .editor h2 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
+  .editor h3 {
+    margin: 16px 0 6px;
+    font-size: 20px;
+    letter-spacing: -0.3px;
+  }
+  .editor p { margin: 0 0 8px; font-size: 16px; line-height: 1.4; }
+  .editor ul { margin: 4px 0 8px; padding-left: 20px; }
+  .editor li { margin: 3px 0; font-size: 16px; line-height: 1.35; }
+  .editor b { font-weight: 700; }
+  .formatbar {
+    height: 52px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 8px 8px;
+    flex: none;
+    background: #fff;
+  }
+  .fmt-btn {
+    min-width: 40px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .fmt-btn.on { background: var(--selected); }
+  .gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 4px 12px 80px;
+  }
+  .gcard {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    height: 148px;
+    box-shadow: 0 1px 6px var(--shadow);
+    display: flex;
+    flex-direction: column;
+  }
+  .gcard.selected {
+    background: var(--yellow-row);
+    border: 2px solid var(--yellow);
+  }
+  .gt { font-weight: 700; font-size: 14px; }
+  .gp {
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.35;
+    margin-top: 6px;
+  }
+  .gcard.selected .gp { color: #5c5c5c; }
+  .gd { margin-top: auto; color: var(--muted); font-size: 12px; }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.28);
+  }
+  .sheet {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: #fff;
+    border-radius: 16px 16px 0 0;
+    padding: 8px 10px 22px;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+  }
+  .grab {
+    width: 36px;
+    height: 4px;
+    border-radius: 4px;
+    background: #d1d1d6;
+    margin: 2px auto 8px;
+  }
+  .fitem {
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+  .fitem.title { font-size: 18px; font-weight: 700; }
+  .fitem.head { font-size: 16px; font-weight: 700; }
+  .fitem.sub { font-size: 14.5px; font-weight: 700; }
+  .frow2 {
+    display: flex;
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .tiny {
+    flex: 1;
+    text-align: center;
+    padding: 7px 0;
+    border-radius: 8px;
+    background: var(--sidebar);
+    font-size: 15px;
+  }
+  .hl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px 2px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .swatch { width: 18px; height: 18px; border-radius: 9px; }
+  .rule { height: 1px; background: var(--line); margin: 4px 8px; }
+  .erase {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    padding-right: 16px;
+  }
+  .empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .back-label {
+    font-size: 16px;
+    font-weight: 600;
+    margin-left: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="board">
+  <h1 class="page">Notes for Android</h1>
+  <p class="page">Phone screens for the desktop notebook. Yellow is the selected note. The pencil composes a new one.</p>
+  <div class="grid">
+
+    <div class="phone">
+      <div class="bezel"><div class="screen">
+        <div class="status"><span>9:41</span><span class="sys" id="sys-a"></span></div>
+        <div class="body">
+          <div class="title-row" style="padding-top:8px">
+            <div class="title">Notes</div>
+            <div class="spacer"></div>
+            <div class="icon-btn" data-icon="more"></div>
+          </div>
+          <div class="section">ON THIS PHONE</div>
+          <div class="frow"><span class="ic" data-icon="folder"></span><span class="fname">All Notes</span><span class="fcount">3</span></div>
+          <div class="frow"><span class="ic" data-icon="folder"></span><span class="fname">Notes</span><span class="fcount">2</span></div>
+          <div class="frow"><span class="ic" data-icon="folder"></span><span class="fname">Personal</span><span class="fcount">1</span></div>
+          <div class="frow"><span class="ic" data-icon="trash"></span><span class="fname">Recently Deleted</span><span class="fcount">0</span></div>
+          <div class="section">TAGS</div>
+          <div class="trow"><span class="ic" data-icon="tag"></span><span>#errands</span></div>
+          <div class="trow"><span class="ic" data-icon="tag"></span><span>#ideas</span></div>
+          <div class="trow"><span class="ic" data-icon="tag"></span><span>#personal</span></div>
+          <div class="trow selected"><span class="ic" data-icon="tag"></span><span>#welcome</span></div>
+          <div class="trow"><span class="ic" data-icon="tag"></span><span>#work</span></div>
+          <div class="footer"><div class="new-folder"><span class="ic" data-icon="plus"></span>New Folder</div></div>
+          <div class="gesture"><i></i></div>
+        </div>
+      </div></div>
+      <div class="caption">Folders</div>
+    </div>
+
+    <div class="phone">
+      <div class="bezel"><div class="screen">
+        <div class="status"><span>9:41</span><span class="sys"></span></div>
+        <div class="body">
+          <div class="appbar">
+            <div class="icon-btn" data-icon="back"></div>
+            <span class="back-label">Folders</span>
+            <div class="spacer"></div>
+            <div class="icon-btn" data-icon="grid"></div>
+            <div class="icon-btn" data-icon="more"></div>
+          </div>
+          <div class="title-row"><div class="title" style="font-size:26px">All Notes</div><div class="count">3 notes</div></div>
+          <div class="search"><span data-icon="search"></span>Search</div>
+          <div class="group">PINNED</div>
+          <div class="nrow selected">
+            <div class="check"></div>
+            <div class="nbody">
+              <div class="ntop"><span class="nt">Welcome to Notes</span><span class="nd">16:19</span></div>
+              <div class="np">A notes app that lives on this phone. Everything…</div>
+            </div>
+          </div>
+          <div class="group">TODAY</div>
+          <div class="nrow">
+            <div class="check"></div>
+            <div class="nbody">
+              <div class="ntop"><span class="nt">Staff meeting</span><span class="nd">11:19</span></div>
+              <div class="np">Review the Q3 timeline</div>
+            </div>
+          </div>
+          <div class="group">PREVIOUS 7 DAYS</div>
+          <div class="nrow">
+            <div class="check"></div>
+            <div class="nbody">
+              <div class="ntop"><span class="nt">Shopping list</span><span class="nd">14 Sep</span></div>
+              <div class="np">Oat milk, Sourdough, Lemons, Coffee beans</div>
+            </div>
+          </div>
+          <div class="fab" data-icon="pencil"></div>
+          <div class="gesture"><i></i></div>
+        </div>
+      </div></div>
+      <div class="caption">Note list</div>
+    </div>
+
+    <div class="phone">
+      <div class="bezel"><div class="screen">
+        <div class="status"><span>9:41</span><span class="sys"></span></div>
+        <div class="body">
+          <div class="appbar">
+            <div class="icon-btn" data-icon="back"></div>
+            <span class="back-label">All Notes</span>
+            <div class="spacer"></div>
+            <div class="icon-btn" data-icon="pin"></div>
+            <div class="icon-btn" data-icon="more"></div>
+          </div>
+          <div class="date">16 September 2026 at 16:19</div>
+          <div class="editor scroll">
+            <h2>Welcome to Notes</h2>
+            <p>A notes app that lives on this phone. Everything is stored in a JSON file, so your notes stay with you.</p>
+            <h3>Get started</h3>
+            <p>Tap the yellow pencil for a new note. The first line is the title — keep typing and the rest becomes the body.</p>
+            <ul>
+              <li>Pin important notes to keep them at the top</li>
+              <li>Group related notes in folders</li>
+              <li>Tag notes in the body, for example #ideas</li>
+            </ul>
+            <p>Try a tag: #welcome</p>
+          </div>
+          <div class="formatbar">
+            <div class="fmt-btn">Aa</div>
+            <div class="fmt-btn" data-icon="check"></div>
+            <div class="fmt-btn" data-icon="table"></div>
+            <div class="fmt-btn" data-icon="pin"></div>
+            <div class="fmt-btn" data-icon="trash"></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="caption">Editor</div>
+    </div>
+
+    <div class="phone">
+      <div class="bezel"><div class="screen">
+        <div class="status"><span>9:41</span><span class="sys"></span></div>
+        <div class="body">
+          <div class="appbar">
+            <div class="icon-btn" data-icon="back"></div>
+            <span class="back-label">Folders</span>
+            <div class="spacer"></div>
+            <div class="icon-btn" data-icon="list"></div>
+            <div class="icon-btn" data-icon="more"></div>
+          </div>
+          <div class="title-row"><div class="title" style="font-size:26px">All Notes</div><div class="count">3 notes</div></div>
+          <div class="search"><span data-icon="search"></span>Search</div>
+          <div class="gallery">
+            <div class="gcard selected">
+              <div class="gt">Welcome to Notes</div>
+              <div class="gp">A notes app that lives on this phone. Everything is stored in a JSON file.</div>
+              <div class="gd">16:19</div>
+            </div>
+            <div class="gcard">
+              <div class="gt">Staff meeting</div>
+              <div class="gp">Tuesday. Review the Q3 timeline. Demo the notes prototype.</div>
+              <div class="gd">11:19</div>
+            </div>
+            <div class="gcard">
+              <div class="gt">Shopping list</div>
+              <div class="gp">Oat milk, Sourdough, Lemons, Coffee beans. #personal</div>
+              <div class="gd">14 Sep</div>
+            </div>
+          </div>
+          <div class="fab" data-icon="pencil"></div>
+          <div class="gesture"><i></i></div>
+        </div>
+      </div></div>
+      <div class="caption">Gallery</div>
+    </div>
+
+    <div class="phone">
+      <div class="bezel"><div class="screen">
+        <div class="status"><span>9:41</span><span class="sys"></span></div>
+        <div class="body">
+          <div class="appbar">
+            <div class="icon-btn" data-icon="back"></div>
+            <span class="back-label">All Notes</span>
+            <div class="spacer"></div>
+            <div class="icon-btn" data-icon="pin"></div>
+            <div class="icon-btn" data-icon="more"></div>
+          </div>
+          <div class="date">16 September 2026 at 16:19</div>
+          <div class="editor">
+            <h2>Welcome to Notes</h2>
+            <p>A notes app that lives on this phone. Everything is stored in a JSON file, so your notes stay with you.</p>
+            <h3>Get started</h3>
+          </div>
+          <div class="scrim"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="fitem title">Title</div>
+            <div class="fitem head">Heading</div>
+            <div class="fitem sub">Subheading</div>
+            <div class="fitem">Body</div>
+            <div class="fitem">Monostyled</div>
+            <div class="rule"></div>
+            <div class="frow2">
+              <div class="tiny"><b>B</b></div>
+              <div class="tiny"><i>I</i></div>
+              <div class="tiny"><u>U</u></div>
+              <div class="tiny"><s>S</s></div>
+            </div>
+            <div class="frow2">
+              <div class="tiny">•</div>
+              <div class="tiny">1.</div>
+              <div class="tiny">☑</div>
+              <div class="tiny" data-icon="table"></div>
+            </div>
+            <div class="rule"></div>
+            <div class="hl">Highlight
+              <i class="swatch" style="background:#E9D5FF"></i>
+              <i class="swatch" style="background:#FECDD3"></i>
+              <i class="swatch" style="background:#FED7AA"></i>
+              <i class="swatch" style="background:#BBF7D0"></i>
+              <i class="swatch" style="background:#BFDBFE"></i>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="caption">Formatting</div>
+    </div>
+
+    <div class="phone">
+      <div class="bezel"><div class="screen">
+        <div class="status"><span>9:41</span><span class="sys"></span></div>
+        <div class="body">
+          <div class="appbar">
+            <div class="icon-btn" data-icon="back"></div>
+            <span class="back-label">Folders</span>
+            <div class="spacer"></div>
+            <div class="icon-btn" data-icon="grid"></div>
+            <div class="icon-btn" data-icon="more"></div>
+          </div>
+          <div class="title-row">
+            <div class="title" style="font-size:24px">Recently Deleted</div>
+          </div>
+          <div class="title-row" style="padding-top:0">
+            <div class="count">1 note</div>
+            <div class="erase">Erase All</div>
+          </div>
+          <div class="search"><span data-icon="search"></span>Search</div>
+          <div class="group">TODAY</div>
+          <div class="nrow">
+            <div class="check"></div>
+            <div class="nbody">
+              <div class="ntop"><span class="nt">Old draft</span><span class="nd">09:04</span></div>
+              <div class="np">Notes in the trash are erased after 30 days</div>
+            </div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div>
+      </div></div>
+      <div class="caption">Recently Deleted</div>
+    </div>
+
+  </div>
+</div>
+<script>
+const svg = {
+  folder: '<svg width="18" height="16" viewBox="0 0 18 16" fill="none"><path d="M1.5 3.2c0-.9.7-1.6 1.6-1.6h3.1l1.4 1.6h7.3c.9 0 1.6.7 1.6 1.6v7.6c0 .9-.7 1.6-1.6 1.6H3.1c-.9 0-1.6-.7-1.6-1.6V3.2z" fill="#ffcc00"/></svg>',
+  trash: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M6.2 4.5V3.2h3.6v1.3M4.2 4.5l.6 8.2h6.4l.6-8.2" stroke="#1d1d1f" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  tag: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 8.2 6.8 13l6-6.2V2.2H8.2L2 8.2z" stroke="#86868b" stroke-width="1.3"/><circle cx="9.6" cy="5.2" r="0.9" fill="#86868b"/></svg>',
+  plus: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1.5v11M1.5 7h11" stroke="#1d1d1f" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  back: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M11.5 3.5 6 9l5.5 5.5" stroke="#1d1d1f" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  more: '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="4" cy="9" r="1.3" fill="#1d1d1f"/><circle cx="9" cy="9" r="1.3" fill="#1d1d1f"/><circle cx="14" cy="9" r="1.3" fill="#1d1d1f"/></svg>',
+  grid: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="5" height="5" rx="1" stroke="#1d1d1f" stroke-width="1.3"/><rect x="9.5" y="1.5" width="5" height="5" rx="1" stroke="#1d1d1f" stroke-width="1.3"/><rect x="1.5" y="9.5" width="5" height="5" rx="1" stroke="#1d1d1f" stroke-width="1.3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" stroke="#1d1d1f" stroke-width="1.3"/></svg>',
+  list: '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="#1d1d1f" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  search: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="6.5" cy="6.5" r="4.2" stroke="#86868b" stroke-width="1.4"/><path d="M9.8 9.8 13 13" stroke="#86868b" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  pin: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2.5h4l-.4 3.2 2.2 2.1H8.8L8 13.5 7.2 7.8H4.2l2.2-2.1L6 2.5z" stroke="#1d1d1f" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  pencil: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M14.2 5.2 18.8 9.8 8.5 20.1 3.6 20.4 3.9 15.5 14.2 5.2z" stroke="#1d1d1f" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.6 6.8 17.2 11.4" stroke="#1d1d1f" stroke-width="1.6"/></svg>',
+  check: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2.2" y="2.2" width="13.6" height="13.6" rx="2" stroke="#1d1d1f" stroke-width="1.4"/><path d="M5 9.2 7.6 11.8 13 6.4" stroke="#1d1d1f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  table: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2.2" y="2.2" width="13.6" height="13.6" rx="1.5" stroke="#1d1d1f" stroke-width="1.3"/><path d="M2.2 7h13.6M2.2 11.5h13.6M9 2.2v13.6" stroke="#1d1d1f" stroke-width="1.2"/></svg>',
+  signal: '<svg width="15" height="12" viewBox="0 0 15 12"><rect x="0" y="8" width="2.2" height="4" rx="0.4" fill="#1d1d1f"/><rect x="3.4" y="5.5" width="2.2" height="6.5" rx="0.4" fill="#1d1d1f"/><rect x="6.8" y="3" width="2.2" height="9" rx="0.4" fill="#1d1d1f"/><rect x="10.2" y="0.5" width="2.2" height="11.5" rx="0.4" fill="#1d1d1f"/></svg>',
+  wifi: '<svg width="14" height="11" viewBox="0 0 14 11" fill="none"><path d="M1 4.1C3.2 2 5.5 1.1 7 1.1s3.8.9 6 3" stroke="#1d1d1f" stroke-width="1.3" stroke-linecap="round"/><path d="M3 6.3c1.3-1.2 2.6-1.7 4-1.7s2.7.5 4 1.7" stroke="#1d1d1f" stroke-width="1.3" stroke-linecap="round"/><circle cx="7" cy="9.2" r="1.1" fill="#1d1d1f"/></svg>',
+  battery: '<svg width="22" height="11" viewBox="0 0 22 11"><rect x="0.6" y="0.6" width="18" height="9.8" rx="2" stroke="#1d1d1f" stroke-width="1.1"/><rect x="2.2" y="2.2" width="13" height="6.6" rx="1" fill="#1d1d1f"/><rect x="19.4" y="3.4" width="1.6" height="4.2" rx="0.5" fill="#1d1d1f"/></svg>'
+};
+function paint(el, name) {
+  el.innerHTML = svg[name] || "";
+}
+document.querySelectorAll("[data-icon]").forEach(el => paint(el, el.dataset.icon));
+document.querySelectorAll(".sys").forEach(el => {
+  el.innerHTML = svg.signal + svg.wifi + svg.battery;
+});
+document.querySelectorAll(".ic").forEach(el => paint(el, el.dataset.icon));
+</script>
+</body>
+</html>
